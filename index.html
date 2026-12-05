@@ -1,0 +1,275 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b0b">
+<title>TERNOBOLO Delivery</title>
+<style>
+:root{--bg:#0b0b0b;--panel:#171717;--gold:#d6ad50;--muted:#999;--line:#292929}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif}
+header{padding:20px;background:#111;border-bottom:1px solid var(--line)}
+.brand{font-size:23px;font-weight:900;letter-spacing:3px;color:var(--gold)}
+.sub{font-size:11px;color:var(--muted);margin-top:5px}
+main{max-width:850px;margin:auto;padding:18px 15px 95px}
+h2{font-size:19px;margin:12px 0}
+h3{font-size:14px;margin:0 0 12px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px 10px}
+.card small{color:var(--muted);font-size:11px}
+.number{font-size:27px;font-weight:bold;color:var(--gold);margin-top:8px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:15px}
+.balance{font-size:27px;color:var(--gold);font-weight:bold;margin-top:8px}
+button{border:0;border-radius:9px;padding:12px;background:var(--gold);color:#111;font-weight:bold;cursor:pointer}
+button.secondary{background:#292929;color:#fff}
+button.small{padding:8px 10px;font-size:11px}
+.add{width:100%;margin-top:15px;font-size:15px}
+input,textarea,select{width:100%;padding:12px;margin:7px 0 13px;background:#0e0e0e;color:white;border:1px solid #444;border-radius:8px;font-size:14px}
+label{font-size:12px;color:#ccc}
+.order{padding:13px 0;border-bottom:1px solid var(--line)}
+.order:last-child{border:0}
+.order strong{color:var(--gold)}
+.meta{font-size:12px;color:#aaa;line-height:1.7;margin:6px 0}
+.tag{display:inline-block;background:#302819;color:var(--gold);padding:5px 8px;border-radius:6px;font-size:11px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#111;border-top:1px solid #333;display:flex;justify-content:space-around;padding:10px 2px calc(10px + env(safe-area-inset-bottom));z-index:5}
+nav button{background:none;color:#aaa;padding:7px 4px;font-size:10px}
+nav button.active{color:var(--gold)}
+nav span{display:block;font-size:19px;margin-bottom:4px}
+.page{display:none}.page.active{display:block}
+.hidden{display:none}
+.empty{text-align:center;color:#999;padding:25px 5px;font-size:13px}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.actions button{font-size:11px}
+.notice{font-size:11px;color:#aaa;line-height:1.6}
+@media(max-width:380px){.number{font-size:22px}.card{padding:12px 7px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">TERNOBOLO</div>
+  <div class="sub">DELIVERY SERVICE • PANEL OPERASIONAL</div>
+</header>
+
+<main>
+<section id="dashboard" class="page active">
+  <h2>Dashboard</h2>
+  <div class="cards">
+    <div class="card"><small>Pesanan</small><div class="number" id="total">0</div></div>
+    <div class="card"><small>Diantar</small><div class="number" id="delivering">0</div></div>
+    <div class="card"><small>Selesai</small><div class="number" id="completed">0</div></div>
+  </div>
+  <div class="panel">
+    <small style="color:#aaa">Estimasi saldo ongkir hari ini</small>
+    <div class="balance" id="balance">Rp0</div>
+    <div class="notice">Akumulasi ongkir dari pesanan hari ini yang selesai.</div>
+  </div>
+  <button class="add" onclick="showPage('add')">＋ TAMBAH PENGANTARAN</button>
+  <div class="panel">
+    <h3>Statistik Hari Ini</h3>
+    <div class="meta" id="todayStats">Belum ada pesanan hari ini.</div>
+  </div>
+  <div class="panel">
+    <h3>Pesanan Terbaru</h3>
+    <div id="recent"></div>
+  </div>
+</section>
+
+<section id="add" class="page">
+  <h2>Tambah Pengantaran</h2>
+  <div class="panel">
+    <form id="orderForm">
+      <label>Nama pelanggan</label>
+      <input id="customer" required placeholder="Nama pelanggan">
+      <label>Nomor WhatsApp</label>
+      <input id="phone" required type="tel" placeholder="Contoh: 081234567890">
+      <label>Alamat tujuan</label>
+      <textarea id="address" required placeholder="Alamat lengkap pelanggan"></textarea>
+      <label>Link Google Maps / titik tujuan</label>
+      <input id="maps" placeholder="Tempel link Google Maps di sini">
+      <label>Jarak perjalanan (km)</label>
+      <input id="distance" required type="number" min="0.01" step="0.01" placeholder="Contoh: 2.5">
+      <div class="notice">Tarif: Rp5.000 untuk 1 km pertama, ditambah Rp3.000 per km berikutnya.</div>
+      <div class="balance" id="farePreview">Rp5.000</div>
+      <button type="submit" style="width:100%">SIMPAN PESANAN</button>
+    </form>
+  </div>
+</section>
+
+<section id="progress" class="page">
+  <h2>Progres Pengantaran</h2>
+  <div class="panel"><div id="progressList"></div></div>
+</section>
+
+<section id="attendance" class="page">
+  <h2>Absensi Kurir</h2>
+  <div class="panel">
+    <h3>Absensi Hari Ini</h3>
+    <div id="attendanceStatus" class="meta">Belum melakukan absensi.</div>
+    <button onclick="attendance('Masuk')">ABSEN MASUK</button>
+    <button class="secondary" onclick="attendance('Pulang')">ABSEN PULANG</button>
+  </div>
+</section>
+
+<section id="history" class="page">
+  <h2>Riwayat Pesanan</h2>
+  <div class="panel"><div id="historyList"></div></div>
+</section>
+
+<section id="admin" class="page">
+  <h2>Panel Admin Demo</h2>
+  <div class="panel">
+    <h3>Ringkasan Semua Pesanan</h3>
+    <div id="adminStats" class="meta"></div>
+    <p class="notice">Ini masih panel demo pada satu browser. Akses admin yang aman dan data bersama akan dibuat menggunakan sistem login dan database online.</p>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button class="active" data-page="dashboard" onclick="showPage('dashboard')"><span>⌂</span>Antar</button>
+  <button data-page="progress" onclick="showPage('progress')"><span>↗</span>Progres</button>
+  <button data-page="attendance" onclick="showPage('attendance')"><span>◷</span>Absensi</button>
+  <button data-page="history" onclick="showPage('history')"><span>▤</span>Riwayat</button>
+  <button data-page="admin" onclick="showPage('admin')"><span>⚙</span>Admin</button>
+</nav>
+
+<script>
+const KEY='ternobolo_demo_orders';
+const ATT='ternobolo_demo_attendance';
+let orders=JSON.parse(localStorage.getItem(KEY)||'[]');
+
+function today(){
+  return new Intl.DateTimeFormat('en-CA',{
+    timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'
+  }).format(new Date());
+}
+function rupiah(n){
+  return new Intl.NumberFormat('id-ID',{
+    style:'currency',currency:'IDR',maximumFractionDigits:0
+  }).format(n);
+}
+function fare(km){
+  return km>0 ? 5000+Math.max(0,km-1)*3000 : 0;
+}
+function save(){
+  localStorage.setItem(KEY,JSON.stringify(orders));
+  render();
+}
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b=>{
+    b.classList.toggle('active',b.dataset.page===id);
+  });
+  render();
+}
+function statusLabel(s){
+  return ['Pesanan diterima','Kurir menuju restoran','Pesanan diproses','Kurir menuju pelanggan','Selesai'][s]||'Pesanan diterima';
+}
+function orderHTML(o){
+  const maps=o.maps ? `<a style="color:#d6ad50" target="_blank" href="${safeURL(o.maps)}">Buka Maps</a>` : '';
+  return `<div class="order">
+    <strong>${escapeHTML(o.id)}</strong> <span class="tag">${statusLabel(o.status)}</span>
+    <div class="meta">${escapeHTML(o.customer)} • ${escapeHTML(o.phone)}<br>
+    ${escapeHTML(o.address)}<br>
+    ${o.distance} km • ${rupiah(o.fare)}<br>${maps}</div>
+    <div class="actions">
+      <button class="small secondary" onclick="copyText('${o.id}')">Salin nomor</button>
+      <button class="small secondary" onclick="openWhatsApp('${o.id}')">WhatsApp</button>
+      <button class="small secondary" onclick="openMap('${o.id}')">Rute</button>
+    </div>
+  </div>`;
+}
+function escapeHTML(s){
+  return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function safeURL(s){
+  try{const u=new URL(s);return ['http:','https:'].includes(u.protocol)?u.href:'#';}
+  catch{return '#';}
+}
+function render(){
+  const daily=orders.filter(o=>o.day===today());
+  const done=daily.filter(o=>o.status===4);
+  const delivering=daily.filter(o=>o.status>0&&o.status<4);
+  document.getElementById('total').textContent=daily.length;
+  document.getElementById('delivering').textContent=delivering.length;
+  document.getElementById('completed').textContent=done.length;
+  document.getElementById('balance').textContent=rupiah(done.reduce((a,o)=>a+o.fare,0));
+  document.getElementById('todayStats').textContent=
+    `${daily.length} pesanan • ${delivering.length} sedang diantar • ${done.length} selesai`;
+  document.getElementById('recent').innerHTML=daily.length?
+    daily.slice().reverse().slice(0,3).map(orderHTML).join(''):
+    '<div class="empty">Belum ada pesanan hari ini.<br>Tekan Tambah Pengantaran untuk memulai.</div>';
+  const active=orders.filter(o=>o.status<4);
+  document.getElementById('progressList').innerHTML=active.length?
+    active.map(o=>orderHTML(o)+`<button class="small" onclick="advance('${o.id}')">LANJUTKAN STATUS</button>`).join(''):
+    '<div class="empty">Tidak ada pengantaran yang sedang berjalan.</div>';
+  document.getElementById('historyList').innerHTML=orders.length?
+    orders.slice().reverse().map(orderHTML).join(''):
+    '<div class="empty">Belum ada riwayat pesanan.</div>';
+  document.getElementById('adminStats').textContent=
+    `Total riwayat: ${orders.length} pesanan. Selesai: ${orders.filter(o=>o.status===4).length}.`;
+  const att=JSON.parse(localStorage.getItem(ATT)||'{}');
+  document.getElementById('attendanceStatus').textContent=
+    att.day===today()?`Masuk: ${att.in||'-'} | Pulang: ${att.out||'-'}`:'Belum melakukan absensi hari ini.';
+}
+function advance(id){
+  const o=orders.find(x=>x.id===id);
+  if(o&&o.status<4){o.status++;save();}
+}
+function attendance(type){
+  const att=JSON.parse(localStorage.getItem(ATT)||'{}');
+  if(att.day!==today()){att.day=today();att.in='';att.out='';}
+  const time=new Date().toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'});
+  if(type==='Masuk')att.in=time;else att.out=time;
+  localStorage.setItem(ATT,JSON.stringify(att));
+  render();
+  alert('Absensi '+type+' tersimpan di perangkat ini.');
+}
+function copyText(id){
+  if(navigator.clipboard)navigator.clipboard.writeText(id).then(()=>alert('Nomor pesanan disalin.'));
+  else alert(id);
+}
+function openMap(id){
+  const o=orders.find(x=>x.id===id);
+  if(!o)return;
+  const target=o.maps||o.address;
+  window.open('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(target),'_blank');
+}
+function openWhatsApp(id){
+  const o=orders.find(x=>x.id===id);
+  if(!o)return;
+  let number=o.phone.replace(/\D/g,'');
+  if(number.startsWith('0'))number='62'+number.slice(1);
+  const msg=`Halo ${o.customer}, pesanan pengantaran ${o.id} sedang diproses. Status: ${statusLabel(o.status)}.`;
+  window.open('https://wa.me/'+number+'?text='+encodeURIComponent(msg),'_blank');
+}
+document.getElementById('distance').addEventListener('input',e=>{
+  document.getElementById('farePreview').textContent=rupiah(fare(Number(e.target.value)));
+});
+document.getElementById('orderForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const km=Number(document.getElementById('distance').value);
+  if(km<=0)return alert('Jarak harus lebih dari 0 km.');
+  const id='TB-'+today().replaceAll('-','')+'-'+String(orders.length+1).padStart(3,'0');
+  orders.push({
+    id,day:today(),
+    customer:document.getElementById('customer').value.trim(),
+    phone:document.getElementById('phone').value.trim(),
+    address:document.getElementById('address').value.trim(),
+    maps:document.getElementById('maps').value.trim(),
+    distance:km,fare:fare(km),status:0
+  });
+  save();
+  e.target.reset();
+  document.getElementById('farePreview').textContent=rupiah(5000);
+  showPage('dashboard');
+  alert('Pesanan berhasil disimpan di perangkat ini.');
+});
+render();
+</script>
+</body>
+    </html>
+  
